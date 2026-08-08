@@ -1,0 +1,179 @@
+-- LocalScript: CameraLockUI.lua
+-- Place this script in StarterPlayer > StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local localPlayer = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local targetUsername = ""
+local isLocked = false
+local cameraConnection = nil
+
+-- ScreenGui Setup
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "CameraLockGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 200, 0, 180)
+mainFrame.Position = UDim2.new(0, 20, 0.5, -90)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 8)
+frameCorner.Parent = mainFrame
+
+-- Title Bar
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "TitleLabel"
+titleLabel.Size = UDim2.new(1, 0, 0, 30)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Camera Lock (Q)"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 14
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.Parent = mainFrame
+
+-- Text Input for Target Name
+local nameInput = Instance.new("TextBox")
+nameInput.Name = "NameInput"
+nameInput.Size = UDim2.new(0.9, 0, 0, 25)
+nameInput.Position = UDim2.new(0.05, 0, 0, 35)
+nameInput.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+nameInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+nameInput.PlaceholderText = "Enter Username..."
+nameInput.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+nameInput.TextSize = 12
+nameInput.Font = Enum.Font.SourceSans
+nameInput.ClearTextOnFocus = false
+nameInput.Parent = mainFrame
+
+local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 4)
+inputCorner.Parent = nameInput
+
+-- Player List Frame
+local scrollFrame = Instance.new("ScrollingFrame")
+scrollFrame.Name = "PlayerList"
+scrollFrame.Size = UDim2.new(0.9, 0, 0, 105)
+scrollFrame.Position = UDim2.new(0.05, 0, 0, 65)
+scrollFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+scrollFrame.BorderSizePixel = 0
+scrollFrame.ScrollBarThickness = 4
+scrollFrame.Parent = mainFrame
+
+local scrollCorner = Instance.new("UICorner")
+scrollCorner.CornerRadius = UDim.new(0, 4)
+scrollCorner.Parent = scrollFrame
+
+local uiListLayout = Instance.new("UIListLayout")
+uiListLayout.Parent = scrollFrame
+uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+uiListLayout.Padding = UDim.new(0, 2)
+
+-- Update Canvas Size automatically
+uiListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	scrollFrame.CanvasSize = UDim2.new(0, 0, 0, uiListLayout.AbsoluteContentSize.Y)
+end)
+
+-- Function to Lock Camera
+local function getTargetCharacter()
+	if targetUsername == "" then return nil end
+	local targetPlayer = Players:FindFirstChild(targetUsername)
+	if targetPlayer and targetPlayer.Character then
+		return targetPlayer.Character:FindFirstChild("HumanoidRootPart") or targetPlayer.Character:FindFirstChild("Head")
+	end
+	return nil
+end
+
+local function unlockCamera()
+	isLocked = false
+	if cameraConnection then
+		cameraConnection:Disconnect()
+		cameraConnection = nil
+	end
+	camera.CameraType = Enum.CameraType.Custom
+end
+
+local function updateCamera()
+	local targetPart = getTargetCharacter()
+	if targetPart and localPlayer.Character then
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.new(camera.CFrame.Position, targetPart.Position)
+	else
+		unlockCamera()
+	end
+end
+
+local function toggleLock()
+	isLocked = not isLocked
+	if isLocked then
+		local targetPart = getTargetCharacter()
+		if targetPart then
+			cameraConnection = RunService.RenderStepped:Connect(updateCamera)
+		else
+			isLocked = false
+		end
+	else
+		unlockCamera()
+	end
+end
+
+-- Refresh Player List UI
+local function refreshPlayerList()
+	for _, child in pairs(scrollFrame:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+
+	for _, player in pairs(Players:GetPlayers()) do
+		if player ~= localPlayer then
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(1, -6, 0, 22)
+			btn.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+			btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+			btn.Text = player.Name
+			btn.TextSize = 12
+			btn.Font = Enum.Font.SourceSans
+			btn.Parent = scrollFrame
+
+			local btnCorner = Instance.new("UICorner")
+			btnCorner.CornerRadius = UDim.new(0, 3)
+			btnCorner.Parent = btn
+
+			btn.MouseButton1Click:Connect(function()
+				targetUsername = player.Name
+				nameInput.Text = player.Name
+			end)
+		end
+	end
+end
+
+-- Input Box Event
+nameInput:GetPropertyChangedSignal("Text"):Connect(function()
+	targetUsername = nameInput.Text
+end)
+
+-- Player Events
+Players.PlayerAdded:Connect(refreshPlayerList)
+Players.PlayerRemoving:Connect(refreshPlayerList)
+refreshPlayerList()
+
+-- Keybind Event (Q)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.Q then
+		toggleLock()
+	end
+end)
