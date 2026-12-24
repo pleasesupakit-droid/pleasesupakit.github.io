@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จดหมายถึงเนเน่บร้าา 💌</title>
+<style>
+  * { box-sizing: border-box; font-family: "Mali", "Thonburi", sans-serif; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:linear-gradient(#ffd6e7,#fff1c9); overflow:hidden; color:#7a2e4d; text-align:center; }
+  .card { display:none; width:90%; max-width:420px; padding:30px 20px; background:#fff;
+          border:4px solid #7a2e4d; border-radius:30px; box-shadow:8px 8px 0 #ff9ec0; position:relative; z-index:1; }
+  .card.show { display:block; animation:pop .4s; }
+  @keyframes pop { from { transform:scale(.6); opacity:0 } }
+  .big { font-size:90px; animation:bounce 1.2s infinite; }
+  @keyframes bounce { 50% { transform:translateY(-12px) } }
+  button, select { font-size:18px; padding:12px 18px; margin:8px 4px; border-radius:50px; border:3px solid #7a2e4d; }
+  button { background:#ff8fb8; color:#fff; font-weight:bold; cursor:pointer; touch-action:manipulation; }
+  #no { background:#cfd8ff; color:#7a2e4d; transition:transform .2s; }
+  .shake { animation:shake .3s !important; }
+  @keyframes shake { 25% { transform:translateX(-10px) } 75% { transform:translateX(10px) } }
+  .heart { position:fixed; bottom:-40px; font-size:28px; animation:up 5s linear forwards; pointer-events:none; }
+  @keyframes up { to { transform:translateY(-110vh) rotate(40deg) } }
+</style>
+</head>
+<body>
+
+<div class="card show" id="p1">
+  <div class="big">💌</div>
+  <h2>มีจดหมายถึงเนเน่บร้าา</h2>
+  <button onclick="go('p2')">เปิดจดหมาย</button>
+</div>
+
+<div class="card" id="p2">
+  <div class="big">🐻</div>
+  <h2>แฟนเค้าจริงหม้ายย😡</h2>
+  <p>ถ้าจริง วันครบรอบของเราคือวันหนายย</p>
+  <select id="day"><option value="">วันที่</option></select>
+  <select id="month"><option value="">เดือน</option></select><br>
+  <button onclick="check()">ตอบ</button>
+  <p id="wrong"></p>
+</div>
+
+<div class="card" id="p3">
+  <div class="big">🐰</div>
+  <h2>บิบี๋รักเค้ามั้ยยย🥺</h2>
+  <button onclick="yes()">ร๊ากกมากก🥰</button>
+  <button id="no" onclick="no()">ม่ายยรัก🥹</button>
+</div>
+
+<div class="card" id="p4">
+  <div class="big">💖</div>
+  <h2>เค้าก็ร๊ากกกบิบี๋🥰😍😘</h2>
+  <p>รักเมียที่สุดในโลก</p>
+  <p>ครบรอบของเรา 11 พฤษภาคม 2026 💕</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+for (let d = 1; d <= 31; d++) $('day').add(new Option(d, d));
+['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม']
+  .forEach((m, i) => $('month').add(new Option(m, i + 1)));
+
+function go(id) {
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('show'));
+  $(id).classList.add('show');
+}
+function shake(el) {
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+  if (navigator.vibrate) navigator.vibrate(100);
+}
+function check() {
+  if ($('day').value === '11' && $('month').value === '5') go('p3');
+  else { $('wrong').textContent = 'ผิด! ใช่แฟนเค้าจริงป่าวเนี่ย 😤'; shake($('p2')); }
+}
+let size = 1;
+function no() {
+  size -= 0.15;
+  shake($('p3'));
+  if (size < 0.2) $('no').style.display = 'none';
+  else $('no').style.transform = 'scale(' + size + ')';
+}
+function yes() {
+  go('p4');
+  setInterval(() => {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = ['💖','💕','🌸','😘'][Math.floor(Math.random() * 4)];
+    h.style.left = Math.random() * 95 + 'vw';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 5000);
+  }, 250);
+}
+</script>
+
+  <audio id="bgm" src="song.mp3" loop preload="auto"></audio>
+<script>
+  document.addEventListener('click', () => {
+    const bgm = document.getElementById('bgm');
+    bgm.volume = 0.4;
+    bgm.play();
+  }, { once: true });
+</script>
+  
+</body>
+</html>
